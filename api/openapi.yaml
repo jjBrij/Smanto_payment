@@ -1,0 +1,70 @@
+openapi: 3.1.0
+info:
+  title: Payments API
+  version: 1.0.0
+servers: [{ url: http://localhost:8080/v1 }]
+paths:
+  /payments:
+    post:
+      summary: Create a payment intent
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [order_id, amount_minor, currency]
+              properties:
+                order_id:     { type: string, format: uuid }
+                amount_minor: { type: integer, minimum: 1 }
+                currency:     { type: string, minLength: 3, maxLength: 3 }
+      responses:
+        '201': { description: created }
+  /payments/{payment_id}:
+    get:
+      parameters:
+        - in: path
+          name: payment_id
+          required: true
+          schema: { type: string, format: uuid }
+      responses: { '200': { description: ok } }
+  /webhooks/psp/{psp_name}:
+    post:
+      parameters:
+        - in: path
+          name: psp_name
+          required: true
+          schema: { type: string }
+      responses: { '200': { description: ok } }
+  /wallet:
+    get:
+      parameters:
+        - in: query
+          name: user_id
+          required: true
+          schema: { type: string }
+      responses: { '200': { description: ok } }
+  /refunds:
+    post:
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string }
+      responses: { '201': { description: created } }
+  /payouts/batches:
+    post:
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string }
+      responses: { '201': { description: created } }
+  /admin/reconciliation/exceptions:
+    get:
+      responses: { '200': { description: ok } }

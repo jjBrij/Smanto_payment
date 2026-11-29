@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payments API Test Dashboard</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --panel: #1e293b;
+            --text: #e2e8f0;
+            --accent: #3b82f6;
+            --success: #10b981;
+            --error: #ef4444;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .panel {
+            background-color: var(--panel);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        h1, h2 {
+            margin-top: 0;
+            color: #f8fafc;
+        }
+        h1 { text-align: center; grid-column: span 2; }
+        h2 { font-size: 1.1rem; border-bottom: 1px solid #334155; padding-bottom: 10px; }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            background-color: #0f172a;
+            border: 1px solid #334155;
+            color: white;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-family: monospace;
+        }
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        button {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            width: 100%;
+            transition: opacity 0.2s;
+        }
+        button:hover { opacity: 0.9; }
+        button:disabled { background-color: #475569; cursor: not-allowed; }
+        .output {
+            background-color: #000;
+            color: #10b981;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            min-height: 50px;
+            margin-top: 10px;
+        }
+        .error { color: var(--error); }
+        .full-width { grid-column: span 2; }
+        .flex-row { display: flex; gap: 10px; }
+        .flex-row > * { flex: 1; }
+    </style>
+</head>
+<body>
+
+    <h1>💳 Payments API Test Dashboard</h1>
+
+    <div class="container">
+        
+        <!-- PANEL 1: AUTHENTICATION -->
+        <div class="panel">
+            <h2>1. Generate JWT Token</h2>
+            <p style="font-size: 0.85rem; color: #94a3b8;">Generates an HS256 token using the <code>dev-secret-change-me</code> secret directly in the browser.</p>
+            <button onclick="generateToken()">Generate Token</button>
+            <div id="tokenOutput" class="output" style="display:none;"></div>
+        </div>
+
+        <!-- PANEL 2: CREATE ORDER -->
+        <div class="panel">
+            <h2>2. Create Order</h2>
+            <div class="form-group">
+                <label>User ID (UUID)</label>
+                <input type="text" id="orderUserId" value="550e8400-e29b-41d4-a716-446655440000">
+            </div>
+            <div class="form-group">
+                <label>Merchant ID (UUID)</label>
+                <input type="text" id="orderMerchantId" value="550e8400-e29b-41d4-a716-446655440001">
+            </div>
+            <div class="form-group">
+                <label>Amount (Minor units, e.g., 5000 = ₹50)</label>
+                <input type="number" id="orderAmount" value="5000">
+            </div>
+            <button onclick="createOrder()">Create Order</button>
+            <div id="orderOutput" class="output" style="display:none;"></div>
+        </div>
+
+        <!-- PANEL 3: CREATE PAYMENT INTENT -->
+        <div class="panel">
+            <h2>3. Create Payment Intent</h2>
+            <div class="form-group">
+                <label>Order ID (from Step 2)</label>
+                <input type="text" id="paymentOrderId" placeholder="Paste Order ID here">
+            </div>
+            <div class="form-group">
+                <label>Idempotency Key (must be unique per intent)</label>
+                <input type="text" id="paymentIdemKey" value="idem-key-001">
+            </div>
+            <button onclick="createPaymentIntent()">Create Payment Intent</button>
+            <div id="paymentOutput" class="output" style="display:none;"></div>
+        </div>
+
+        <!-- PANEL 4: SIMULATE WEBHOOK -->
+        <div class="panel">
+            <h2>4. Simulate PSP Webhook</h2>
+            <div class="form-group">
+                <label>Payment Intent ID (from Step 3)</label>
+                <input type="text" id="webhookIntentId" placeholder="Paste Payment Intent ID here">
+            </div>
+            <div class="form-group">
+                <label>Mock PSP Payment ID</label>
+                <input type="text" id="webhookPspId" value="pay_mock_123">
+            </div>
+            <div class="form-group">
+                <label>Status to Set</label>
+                <select id="webhookStatus" style="width:100%; padding:10px; background:#0f172a; color:white; border:1px solid #334155; border-radius:4px;">
+                    <option value="captured">captured</option>
+                    <option value="failed">failed</option>
+                </select>
+            </div>
+            <button onclick="sendWebhook()">Send Mock Webhook</button>
+            <div id="webhookOutput" class="output" style="display:none;"></div>
+        </div>
+    </div>
+
+    <script>
+        // SHA-256 HMAC implementation for the browser (needed for JWT and Webhook)
+        async function hmacSha256(secret, message) {
+            const enc = new TextEncoder();
+            const key = await crypto.subtle.importKey(
+                "raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+            );
+            const signature = await crypto.subtle.sign("HMAC", key, enc.encode(message));
+            return Array.from(new Uint8Array(signature)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        function base64UrlEncode(str) {
+            return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+               async function generateToken() {
+            const header = { alg: "HS256", typ: "JWT" };
+            const payload = {
+                sub: "550e8400-e29b-41d4-a716-446655440000",
+                role: "customer",
+                exp: Math.floor(Date.now() / 1000) + (24 * 60 * 60),
+                iat: Math.floor(Date.now() / 1000)
+            };
+
+            const encodedHeader = base64UrlEncode(JSON.stringify(header));
+            const encodedPayload = base64UrlEncode(JSON.stringify(payload));
+            const dataToSign = encodedHeader + "." + encodedPayload;
+
+            // The Go server uses standard HMAC-SHA256 which returns a Hex string, 
+            // NOT a Base64 string. We must encode the signature properly.
+            const signatureHex = await hmacSha256("dev-secret-change-me", dataToSign);
+            
+            // Convert the hex string to Base64 URL safe format
+            const signatureBytes = new Uint8Array(signatureHex.match(/.{1,2}/g).map(byte => parseInt(byte, 16)));
+            const base64Signature = btoa(String.fromCharCode.apply(null, signatureBytes))
+                .replace(/\+/g, '-')
+                .replace(/\//g, '_')
+                .replace(/=+$/, '');
+
+            const token = dataToSign + "." + base64Signature;
+            
+            const out = document.getElementById('tokenOutput');
+            out.style.display = 'block';
+            out.innerHTML = `<strong>Token:</strong><br>${token}<br><br><em>Token copied to clipboard!</em>`;
+            navigator.clipboard.writeText(token);
+            localStorage.setItem('jwtToken', token);
+        }
+
+        async function createOrder() {
+            const out = document.getElementById('orderOutput');
+            out.style.display = 'block';
+            out.className = 'output';
+            out.textContent = "Loading...";
+
+            const body = {
+                user_id: document.getElementById('orderUserId').value,
+                merchant_id: document.getElementById('orderMerchantId').value,
+                amount_minor: parseInt(document.getElementById('orderAmount').value),
+                currency: "INR"
+            };
+
+            try {
+                const response = await fetch('http://localhost:8080/v1/orders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('jwtToken') },
+                    body: JSON.stringify(body)
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    out.innerHTML = `✅ Order Created!<br>${JSON.stringify(data, null, 2)}<br><br><em>Order ID copied to Step 3.</em>`;
+                    document.getElementById('paymentOrderId').value = data.id;
+                } else {
+                    out.className = 'output error';
+                    out.textContent = JSON.stringify(data, null, 2);
+                }
+            } catch (e) {
+                out.className = 'output error';
+                out.textContent = e.toString();
+            }
+        }
+
+        async function createPaymentIntent() {
+            const out = document.getElementById('paymentOutput');
+            out.style.display = 'block';
+            out.className = 'output';
+            out.textContent = "Loading...";
+
+            const body = {
+                order_id: document.getElementById('paymentOrderId').value,
+                amount_minor: 5000,
+                currency: "INR"
+            };
+
+            try {
+                const response = await fetch('http://localhost:8080/v1/payments', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json', 
+                        'Authorization': 'Bearer ' + localStorage.getItem('jwtToken'),
+                        'Idempotency-Key': document.getElementById('paymentIdemKey').value
+                    },
+                    body: JSON.stringify(body)
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    out.innerHTML = `✅ Payment Intent Created!<br>${JSON.stringify(data, null, 2)}<br><br><em>Intent ID copied to Step 4.</em>`;
+                    document.getElementById('webhookIntentId').value = data.id;
+                    // Generate a random idem key for the next run
+                    document.getElementById('paymentIdemKey').value = 'idem-key-' + Date.now();
+                } else {
+                    out.className = 'output error';
+                    out.textContent = JSON.stringify(data, null, 2);
+                }
+            } catch (e) {
+                out.className = 'output error';
+                out.textContent = e.toString();
+            }
+        }
+
+        async function sendWebhook() {
+            const out = document.getElementById('webhookOutput');
+            out.style.display = 'block';
+            out.className = 'output';
+            out.textContent = "Loading...";
+
+            const intentId = document.getElementById('webhookIntentId').value;
+            const pspId = document.getElementById('webhookPspId').value;
+            const status = document.getElementById('webhookStatus').value;
+
+            const body = {
+                PSPPaymentID: pspId,
+                EventType: "payment." + status,
+                Status: status,
+                AmountMinor: 5000,
+                OccurredAt: new Date().toISOString()
+            };
+
+            // Generate the HMAC signature for the Mock PSP
+            const bodyString = JSON.stringify(body);
+            const signature = await hmacSha256("dev-mock-secret", bodyString);
+
+            try {
+                const response = await fetch(`http://localhost:8080/v1/webhooks/psp/mock?intent_id=${intentId}`, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'X-Mock-Signature': signature
+                    },
+                    body: bodyString
+                });
+                
+                if (response.ok) {
+                    out.innerHTML = `✅ Webhook Processed!<br>Status: ${response.status}`;
+                } else {
+                    const data = await response.text();
+                    out.className = 'output error';
+                    out.textContent = data;
+                }
+            } catch (e) {
+                out.className = 'output error';
+                out.textContent = e.toString();
+            }
+        }
+
+        // Save token to localStorage so it persists across reloads
+        document.getElementById('tokenOutput').addEventListener('DOMSubtreeModified', function() {
+            const text = this.innerHTML;
+            if (text.includes("Token:")) {
+                const token = text.split('<br>')[1];
+                localStorage.setItem('jwtToken', token);
+            }
+        });
+    </script>
+</body>
+</html>

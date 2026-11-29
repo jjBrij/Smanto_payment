@@ -1,0 +1,22 @@
+groups:
+  - name: payments
+    rules:
+      - alert: PaymentPendingTooLong
+        expr: max by (psp) (payments_pending_age_seconds) > 300
+        for: 2m
+        labels: { severity: page }
+      - alert: RefundStuck
+        expr: count by (status) (refunds_in_status{status=~"submitted_to_psp|processing"}) > 50
+        for: 10m
+        labels: { severity: page }
+      - alert: PayoutFailureSpike
+        expr: rate(payouts_failed_total[15m]) > 5
+        for: 10m
+        labels: { severity: page }
+      - alert: LedgerInvariantBreach
+        expr: increase(ledger_unbalanced_transactions_total[5m]) > 0
+        labels: { severity: page }
+      - alert: OutboxLagHigh
+        expr: outbox_unpublished_age_seconds > 30
+        for: 2m
+        labels: { severity: page }

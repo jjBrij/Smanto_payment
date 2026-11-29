@@ -1,0 +1,4 @@
+psp_transaction_id,type,amount,status,settlement_date
+pay_U5ZQphAjP54gEv,payment,100,captured,2026-11-28
+pay_U5aPS1fQG1ioqe,payment,100,captured,2026-11-28
+pay_FAKE_12345,payment,500,captured,2026-11-28

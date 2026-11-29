@@ -1,0 +1,8 @@
+{
+  "title": "Payments Overview",
+  "panels": [
+    { "type": "graph", "title": "Checkout p99 latency", "targets": [{ "expr": "histogram_quantile(0.99, rate(http_request_duration_seconds_bucket{endpoint=\"create_payment\"}[5m]))" }] },
+    { "type": "graph", "title": "PSP error rate", "targets": [{ "expr": "rate(psp_errors_total[5m])" }] },
+    { "type": "stat", "title": "Outbox lag (s)", "targets": [{ "expr": "outbox_unpublished_age_seconds" }] }
+  ]
+}
